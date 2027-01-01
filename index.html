@@ -1790,5 +1790,18 @@
   </div>
 
   <script src="js/main.js?v=map-lp-1"></script>
+<script>
+(function(){
+  const p=new URLSearchParams(location.search);
+  const id=p.get('gad_campaignid')||p.get('mos_campaign')||((p.get('utm_source')||'').toLowerCase()==='google'&&/^(cpc|ppc|paidsearch)$/i.test(p.get('utm_medium'))?p.get('utm_id'):null);
+  if(!/^[1-9][0-9]{0,23}$/.test(id))return;
+  for(const a of document.querySelectorAll('a[href]')){
+    let url;try{url=new URL(a.href)}catch{continue}
+    if(url.origin!=='https://medialphaplus.myshopify.com'||!url.pathname.startsWith('/pages/'))continue;
+    url.searchParams.set('mos_campaign',id);
+    a.href=url.href;
+  }
+})();
+</script>
 </body>
 </html>
