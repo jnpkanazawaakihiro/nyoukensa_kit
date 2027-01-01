@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initPricingTabs();
   initProductThumbs();
   initCounters();
-  initForm();
+
   initSPStickyCTA();
   initModalClose();
   initCompareBarAnimation();
@@ -291,110 +291,6 @@ function initCompareBarAnimation() {
 /* ==============================
    Form Handling
    ============================== */
-function initForm() {
-  const form = document.getElementById('contactForm');
-  const submitBtn = document.getElementById('submitBtn');
-
-  if (!form) return;
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-
-    if (!validateForm(form)) return;
-
-    submitBtn.disabled = true;
-    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 送信中...';
-
-    // Simulate API call (replace with actual endpoint)
-    await new Promise(resolve => setTimeout(resolve, 1500));
-
-    submitBtn.disabled = false;
-    submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> 見積依頼を送信する <span class="btn-note">最短当日中にご連絡 ／ 強引な営業は一切行いません</span>';
-
-    // Google広告 コンバージョン計測（申し込み）
-    if (typeof gtag === 'function') {
-      gtag('event', 'conversion', {
-        'send_to': 'AW-16540234234/MhdjCJmNsZUcEPrj_849'
-      });
-    }
-
-    // Show success modal
-    showModal();
-    form.reset();
-  });
-
-  // Real-time validation
-  form.querySelectorAll('input[required], select[required]').forEach(field => {
-    field.addEventListener('blur', () => validateField(field));
-    field.addEventListener('input', () => {
-      if (field.classList.contains('error')) validateField(field);
-    });
-  });
-}
-
-function validateForm(form) {
-  let isValid = true;
-
-  // Required fields
-  form.querySelectorAll('input[required], select[required]').forEach(field => {
-    if (!validateField(field)) isValid = false;
-  });
-
-  // Privacy checkbox
-  const privacy = document.getElementById('privacy');
-  if (privacy && !privacy.checked) {
-    showFieldError(privacy, 'プライバシーポリシーへの同意が必要です');
-    isValid = false;
-  }
-
-  return isValid;
-}
-
-function validateField(field) {
-  clearFieldError(field);
-
-  if (!field.value.trim()) {
-    showFieldError(field, 'この項目は必須です');
-    return false;
-  }
-
-  if (field.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(field.value)) {
-    showFieldError(field, '正しいメールアドレスを入力してください');
-    return false;
-  }
-
-  return true;
-}
-
-function showFieldError(field, msg) {
-  field.classList.add('error');
-  const existingMsg = field.parentElement.querySelector('.error-msg');
-  if (!existingMsg) {
-    const msgEl = document.createElement('span');
-    msgEl.className = 'error-msg';
-    msgEl.style.cssText = 'font-size:11px;color:#DC2626;margin-top:2px;';
-    msgEl.textContent = msg;
-    field.parentElement.appendChild(msgEl);
-  }
-}
-
-function clearFieldError(field) {
-  field.classList.remove('error');
-  const msg = field.parentElement.querySelector('.error-msg');
-  if (msg) msg.remove();
-}
-
-/* ==============================
-   Modal
-   ============================== */
-function showModal() {
-  const overlay = document.getElementById('modalOverlay');
-  if (overlay) {
-    overlay.classList.add('active');
-    document.body.style.overflow = 'hidden';
-  }
-}
-
 function initModalClose() {
   const overlay = document.getElementById('modalOverlay');
   const closeBtn = document.getElementById('modalClose');
@@ -457,3 +353,29 @@ document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     window.scrollTo({ top, behavior: 'smooth' });
   });
 });
+
+// MAP LP events v1. A link click is not a submitted form.
+(() => {
+  const site = 'kit';
+  // Only dedicated secondary Google Ads actions may be mapped here.
+  const secondaryLabels = {};
+  document.addEventListener('click', event => {
+    const link = event.target.closest?.('a[href]');
+    if (!link) return;
+    const url = new URL(link.href);
+    let action;
+    if (url.protocol === 'tel:') action = 'phone_click';
+    else if (url.protocol !== 'https:') return;
+    else if (url.hostname === 'lin.ee') action = 'line_click';
+    else if (url.hostname === 'medialphaplus.myshopify.com') {
+      if (url.pathname.startsWith('/pages/')) action = site === 'recruit' ? 'apply_open' : 'quote_open';
+      if (url.pathname.startsWith('/products/')) action = 'product_open';
+    }
+    if (!action || typeof window.gtag !== 'function') return;
+    window.gtag('event', 'map_' + site + '_' + action, {lp_site: site, lp_action: action});
+    const label = secondaryLabels[action];
+    if (label && /^[a-zA-Z0-9_-]+$/.test(label)) {
+      window.gtag('event', 'conversion', {send_to: 'AW-16540234234/' + label});
+    }
+  }, true);
+})();
